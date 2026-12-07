@@ -1,7 +1,6 @@
 {$DOMAIN_NAME} {
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains"
-        X-Content-Type-Options "nosniff"
         X-Frame-Options "DENY"
         Referrer-Policy "strict-origin-when-cross-origin"
     }
@@ -23,6 +22,7 @@
     handle {
         encode gzip zstd
         header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';"
+        header X-Content-Type-Options "nosniff"
         root * /srv/frontend
         try_files {path} /index.html
         file_server
