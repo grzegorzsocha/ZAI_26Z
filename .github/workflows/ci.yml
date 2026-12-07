@@ -1,0 +1,102 @@
+name: CI — Backend, Frontend, Generator & ZAI Contract Tests
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    services:
+      timescaledb:
+        image: timescale/timescaledb:latest-pg16
+        env:
+          POSTGRES_DB: iot_test
+          POSTGRES_USER: iot_user
+          POSTGRES_PASSWORD: iot_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U iot_user -d iot_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalacja zależności Pythona (backend + generator)
+        run: |
+          pip install -r backend/requirements.txt
+          pip install -r generator/requirements.txt
+
+      - name: Konfiguracja Node.js 20 i budowanie Frontendu SPA
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Weryfikacja kompilacji TypeScript i Vite
+        run: |
+          cd frontend
+          npm ci
+          npm run build
+
+      - name: Uruchomienie własnych testów integracyjnych pytest
+        env:
+          DATABASE_URL: postgresql+asyncpg://iot_user:iot_test_password@localhost:5432/iot_test
+          ADMIN_USERNAME: admin
+          ADMIN_PASSWORD: TestAdminPassword123!
+        run: pytest backend/tests -v
+
+      - name: Start serwera FastAPI w tle i zasilenie danych F11
+        env:
+          DATABASE_URL: postgresql+asyncpg://iot_user:iot_test_password@localhost:5432/iot_test
+          ADMIN_USERNAME: admin
+          ADMIN_PASSWORD: TestAdminPassword123!
+        run: |
+          uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --workers 1 &
+          for i in $(seq 1 20); do
+            if curl -sf http://localhost:8000/api/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          python - << 'EOF'
+          import httpx, subprocess, sys
+          base = "http://localhost:8000"
+          r = httpx.post(f"{base}/api/auth/login", json={"username": "admin", "password": "TestAdminPassword123!"})
+          r.raise_for_status()
+          token = r.json()["accessToken"]
+          headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+          series_defs = [
+              {"name": "CI Temperatura", "minValue": -30, "maxValue": 45, "color": "#e63946", "icon": "circle", "unit": "°C"},
+              {"name": "CI Wilgotnosc", "minValue": 0, "maxValue": 100, "color": "#1d3557", "icon": "triangle", "unit": "%"},
+              {"name": "CI Wiatr", "minValue": 0, "maxValue": 120, "color": "#2a9d8f", "icon": "rect", "unit": "km/h"},
+          ]
+          for idx, s in enumerate(series_defs, start=1):
+              sr = httpx.post(f"{base}/api/series", json=s, headers=headers)
+              sr.raise_for_status()
+              sid = sr.json()["id"]
+              cr = httpx.post(f"{base}/api/sensors", json={"name": f"CI Sensor {idx}", "seriesId": sid}, headers=headers)
+              cr.raise_for_status()
+              api_key = cr.json()["apiKey"]
+              subprocess.run(
+                  [sys.executable, "generator/generator.py", "--api-url", base, "--api-key", api_key, "--mode", "backfill", "--source", "sine", "--count", "16", "--min-val", str(s["minValue"]), "--max-val", str(s["maxValue"])],
+                  check=True,
+              )
+          EOF
+
+      - name: Uruchomienie oficjalnego skryptu testowego zai-tests.mjs
+        run: |
+          if [ ! -f scripts/zai-tests.mjs ]; then
+            echo "BŁĄD: Brak pliku scripts/zai-tests.mjs w repozytorium!" >&2
+            exit 1
+          fi
+          node scripts/zai-tests.mjs --app http://localhost:8000 --user admin --pass 'TestAdminPassword123!' --stage E1
