@@ -13,7 +13,26 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 KEYS_PATH = ROOT / ".seed-keys.json"
-API_URL = os.environ.get("API_URL", "http://localhost:8000").rstrip("/")
+
+
+def load_env_file(path: Path) -> None:
+    """Uzupełnia brakujące zmienne z pliku .env, nie nadpisując już ustawionych."""
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+load_env_file(ROOT / ".env")
+_domain = os.environ.get("DOMAIN_NAME", "")
+_default_api = "http://localhost:8000"
+if _domain and _domain not in {"localhost", "127.0.0.1"}:
+    _default_api = f"https://{_domain}"
+API_URL = os.environ.get("API_URL", _default_api).rstrip("/")
 USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
 PASSWORD = os.environ.get("ADMIN_PASSWORD", "ZmienToHasloAdmina123")
 
