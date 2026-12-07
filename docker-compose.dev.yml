@@ -1,0 +1,11 @@
+# Lokalny override na macOS: publikuje port bazy i API bez ruszania portów 80/443.
+# Uruchomienie samej bazy:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+services:
+  db:
+    ports:
+      - "5432:5432"
+
+  backend:
+    ports:
+      - "8000:8000"
