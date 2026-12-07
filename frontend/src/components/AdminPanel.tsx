@@ -231,6 +231,10 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
   }
 
   return (
+    <>
+    <Typography component="p" className="print-only">
+      Raport z wykresem i tabelą jest na stronie Przegląd. Panel administratora nie zawiera wyników do wydruku.
+    </Typography>
     <Stack spacing={2} className="no-print" component="section" aria-labelledby="admin-heading">
       <Typography id="admin-heading" component="h1" variant="h1">
         Panel administratora
@@ -425,5 +429,6 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
         </DialogActions>
       </Dialog>
     </Stack>
+    </>
   );
 }

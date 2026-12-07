@@ -51,6 +51,7 @@ export function App() {
   const visibleRef = useRef(visibleSeriesIds);
   const fromRef = useRef(dateFrom);
   const toRef = useRef(dateTo);
+  const hasLoadedMeasurements = useRef(false);
   visibleRef.current = visibleSeriesIds;
   fromRef.current = dateFrom;
   toRef.current = dateTo;
@@ -100,7 +101,9 @@ export function App() {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!hasLoadedMeasurements.current) {
+      setLoading(true);
+    }
     const params = new URLSearchParams();
     params.set("series", [...visibleSeriesIds].join(","));
     params.set("sort", "timestamp");
@@ -119,6 +122,7 @@ export function App() {
         }
         setError(null);
         setMeasurements(list);
+        hasLoadedMeasurements.current = true;
         setSelectedMeasurementId((current) => (current != null && list.some((item) => item.id === current) ? current : null));
         setLoading(false);
       })
@@ -216,14 +220,14 @@ export function App() {
     (id: number) => {
       setSelectedMeasurementId(id);
       if (location.pathname === "/tabela") {
-        navigate("/");
+        return;
       }
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       window.requestAnimationFrame(() => {
         chartSectionRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
       });
     },
-    [location.pathname, navigate],
+    [location.pathname],
   );
 
   const refreshSeries = useCallback(async () => {
@@ -322,9 +326,11 @@ export function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route element={<AppShell />}>
-          <Route path="/" element={<MeasurementsPage mode="all" />} />
-          <Route path="/wykres" element={<MeasurementsPage mode="chart" />} />
-          <Route path="/tabela" element={<MeasurementsPage mode="table" />} />
+          <Route element={<MeasurementsPage />}>
+            <Route path="/" />
+            <Route path="/wykres" />
+            <Route path="/tabela" />
+          </Route>
           <Route path="/admin" element={<AdminRoute />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

@@ -73,6 +73,7 @@ export function MeasurementChart({
 
   const options = useMemo<ChartOptions<"line">>(
     () => ({
+      animation: false,
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: "nearest", intersect: false },
@@ -131,9 +132,25 @@ export function MeasurementChart({
   }, [selectedMeasurementId, measurements]);
 
   useEffect(() => {
-    const onBeforePrint = () => chartRef.current?.resize();
+    const resize = () => chartRef.current?.resize();
+    const onBeforePrint = () => {
+      window.requestAnimationFrame(() => {
+        resize();
+        window.requestAnimationFrame(resize);
+      });
+    };
+    const printMedia = window.matchMedia("print");
+    const onPrintMedia = () => {
+      if (printMedia.matches) {
+        onBeforePrint();
+      }
+    };
     window.addEventListener("beforeprint", onBeforePrint);
-    return () => window.removeEventListener("beforeprint", onBeforePrint);
+    printMedia.addEventListener("change", onPrintMedia);
+    return () => {
+      window.removeEventListener("beforeprint", onBeforePrint);
+      printMedia.removeEventListener("change", onPrintMedia);
+    };
   }, []);
 
   useEffect(() => {

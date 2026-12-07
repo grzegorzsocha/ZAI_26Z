@@ -2,7 +2,7 @@ import Box from "@mui/material/Box";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
-import { useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { FilterBar } from "../components/FilterBar";
 import { MeasurementChart } from "../components/MeasurementChart";
 import { MeasurementTable } from "../components/MeasurementTable";
@@ -20,8 +20,10 @@ const TITLES: Record<MeasurementView, string> = {
   table: "Tabela pomiarów",
 };
 
-export function MeasurementsPage({ mode }: { mode: MeasurementView }) {
+export function MeasurementsPage() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const mode: MeasurementView = pathname === "/wykres" ? "chart" : pathname === "/tabela" ? "table" : "all";
   const monitoring = useMonitoring();
   const viewClass = mode === "chart" ? "view-chart" : mode === "table" ? "view-table" : "view-all";
 
@@ -31,7 +33,7 @@ export function MeasurementsPage({ mode }: { mode: MeasurementView }) {
         {TITLES[mode]}
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Wyników nie da się edytować ani usuwać pojedynczo. Kliknięcie wiersza wyróżnia punkt na wykresie.
+        Historia pomiarów jest już wczytana. Nowe wyniki dopisują się same, gdy wyśle je czujnik. Kliknięcie wiersza wyróżnia punkt na wykresie.
       </Typography>
       <Tabs
         className="no-print"
@@ -46,6 +48,8 @@ export function MeasurementsPage({ mode }: { mode: MeasurementView }) {
         <Tab label="Wykres" value="chart" />
         <Tab label="Tabela" value="table" />
       </Tabs>
+      {monitoring.loading && monitoring.series.length === 0 ? null : (
+        <>
       <FilterBar
         series={monitoring.series}
         visibleSeriesIds={monitoring.visibleSeriesIds}
@@ -78,9 +82,12 @@ export function MeasurementsPage({ mode }: { mode: MeasurementView }) {
           onSelect={monitoring.selectMeasurement}
         />
       </div>
+        </>
+      )}
       <Typography component="p" color="text.secondary" className="no-print" sx={{ mt: 2 }}>
         System Monitoringu IoT. Wydruk pokazuje wykres i tabelę z tej strony, bez menu i filtrów.
       </Typography>
+      <Outlet />
     </Box>
   );
 }

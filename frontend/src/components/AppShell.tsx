@@ -17,7 +17,8 @@ import ListItemText from "@mui/material/ListItemText";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import Alert from "@mui/material/Alert";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import Tooltip from "@mui/material/Tooltip";
 import type { ConnectionStatus } from "../hooks/useEventSource";
 import { useMonitoring } from "../monitoring";
 
@@ -30,14 +31,19 @@ const NAV = [
 ];
 
 const STATUS_TEXT: Record<ConnectionStatus, string> = {
-  connecting: "Łączenie ze strumieniem na żywo",
-  open: "Na żywo (SSE)",
-  error: "Brak połączenia na żywo",
+  connecting: "Łączenie",
+  open: "Na żywo",
+  error: "Brak połączenia",
 };
+
+const STATUS_HINT =
+  "Połączenie z czujnikami. Nowe pomiary dopisują się same, bez odświeżania strony. Historia, którą już widać, została wczytana wcześniej.";
 
 export function AppShell() {
   const { token, logout, connectionStatus, loading, error } = useMonitoring();
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const showPrint = pathname === "/" || pathname === "/wykres" || pathname === "/tabela";
 
   const items = token
     ? [...NAV, { to: "/admin", label: "Administracja", icon: <AdminPanelSettingsOutlinedIcon /> }]
@@ -125,23 +131,27 @@ export function AppShell() {
                 Podgląd szeregów czasowych
               </Typography>
             </Box>
-            <Typography
-              className={`status-pill ${connectionStatus}`}
-              component="p"
-              aria-live="polite"
-              sx={{
-                m: 0,
-                color: connectionStatus === "open" ? "#14532d" : connectionStatus === "error" ? "#7f1d1d" : "#78350f",
-                bgcolor: connectionStatus === "open" ? "#dcfce7" : connectionStatus === "error" ? "#fee2e2" : "#fef3c7",
-                borderColor: "transparent",
-              }}
-            >
-              <span className="status-dot" aria-hidden="true" />
-              <span>{STATUS_TEXT[connectionStatus]}</span>
-            </Typography>
-            <Button color="inherit" variant="outlined" onClick={() => window.print()} sx={{ borderColor: "rgba(255,255,255,0.7)", color: "#fff" }}>
-              Drukuj raport
-            </Button>
+            <Tooltip title={STATUS_HINT}>
+              <Typography
+                className={`status-pill ${connectionStatus}`}
+                component="p"
+                aria-live="polite"
+                sx={{
+                  m: 0,
+                  color: connectionStatus === "open" ? "#14532d" : connectionStatus === "error" ? "#7f1d1d" : "#78350f",
+                  bgcolor: connectionStatus === "open" ? "#dcfce7" : connectionStatus === "error" ? "#fee2e2" : "#fef3c7",
+                  borderColor: "transparent",
+                }}
+              >
+                <span className="status-dot" aria-hidden="true" />
+                <span>{STATUS_TEXT[connectionStatus]}</span>
+              </Typography>
+            </Tooltip>
+            {showPrint ? (
+              <Button color="inherit" variant="outlined" onClick={() => window.print()} sx={{ borderColor: "rgba(255,255,255,0.7)", color: "#fff" }}>
+                Drukuj raport
+              </Button>
+            ) : null}
             {token ? (
               <Button color="inherit" variant="outlined" onClick={() => void logout()} sx={{ borderColor: "rgba(255,255,255,0.7)", color: "#fff" }}>
                 Wyloguj
@@ -153,18 +163,20 @@ export function AppShell() {
             )}
           </Toolbar>
         </AppBar>
-        <Box component="main" id="tresc" sx={{ flexGrow: 1, minWidth: 0, maxWidth: "100%", p: { xs: 1.5, sm: 3 } }}>
-          {loading ? (
-            <Typography component="p" color="text.secondary" role="status" sx={{ mb: 2 }}>
-              Ładowanie danych…
-            </Typography>
-          ) : null}
-          {error ? (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {error}
-            </Alert>
-          ) : null}
-          <Outlet />
+        <Box component="main" id="tresc" sx={{ flexGrow: 1, minWidth: 0, width: "100%", p: { xs: 1.5, sm: 3 } }}>
+          <Box sx={{ width: "100%", maxWidth: 1120, mx: "auto" }}>
+            {loading ? (
+              <Typography component="p" color="text.secondary" role="status" sx={{ mb: 2 }}>
+                Ładowanie danych…
+              </Typography>
+            ) : null}
+            {error ? (
+              <Alert severity="error" sx={{ mb: 2 }}>
+                {error}
+              </Alert>
+            ) : null}
+            <Outlet />
+          </Box>
         </Box>
       </Box>
     </Box>

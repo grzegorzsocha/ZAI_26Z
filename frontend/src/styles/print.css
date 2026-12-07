@@ -28,6 +28,10 @@
     font-size: 11pt;
   }
 
+  .print-only {
+    display: block !important;
+  }
+
   .no-print,
   nav,
   button,
@@ -57,15 +61,37 @@
   .card {
     box-shadow: none !important;
     border: 1px solid #cbd5e1 !important;
+    margin-bottom: 0.6rem;
+    break-inside: auto;
+  }
+
+  .chart-section {
+    display: block !important;
     break-inside: avoid;
-    margin-bottom: 1rem;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .table-section {
+    display: block !important;
+    width: 100% !important;
   }
 
   .chart-container,
   .view-chart .chart-container {
     display: block !important;
-    height: 300px !important;
+    height: 220px !important;
+    max-height: 220px !important;
     width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .chart-container canvas {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 220px !important;
   }
 
   .table-wrapper {
