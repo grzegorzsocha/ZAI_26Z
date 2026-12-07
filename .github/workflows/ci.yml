@@ -52,22 +52,31 @@ jobs:
         env:
           DATABASE_URL: postgresql+asyncpg://iot_user:iot_test_password@localhost:5432/iot_test
           ADMIN_USERNAME: admin
-          ADMIN_PASSWORD: TestAdminPassword123!
+          ADMIN_PASSWORD: "TestAdminPassword123!"
         run: pytest backend/tests -v
 
       - name: Start serwera FastAPI w tle i zasilenie danych F11
         env:
           DATABASE_URL: postgresql+asyncpg://iot_user:iot_test_password@localhost:5432/iot_test
           ADMIN_USERNAME: admin
-          ADMIN_PASSWORD: TestAdminPassword123!
+          ADMIN_PASSWORD: "TestAdminPassword123!"
         run: |
-          uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --workers 1 &
+          # nohup: GitHub Actions zamyka powłokę kroku sygnałem SIGHUP.
+          # Bez tego Uvicorn ginie przed osobnym krokiem ze skryptem zai-tests.mjs.
+          nohup uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --workers 1 > uvicorn.log 2>&1 &
+          ready=0
           for i in $(seq 1 20); do
             if curl -sf http://localhost:8000/api/health > /dev/null; then
+              ready=1
               break
             fi
             sleep 1
           done
+          if [ "$ready" -ne 1 ]; then
+            echo "Serwer API nie wystartował." >&2
+            cat uvicorn.log >&2 || true
+            exit 1
+          fi
           python - << 'EOF'
           import httpx, subprocess, sys
           base = "http://localhost:8000"
