@@ -79,7 +79,7 @@ export function MeasurementsPage({ mode }: { mode: MeasurementView }) {
         />
       </div>
       <Typography component="p" color="text.secondary" className="no-print" sx={{ mt: 2 }}>
-        System Monitoringu IoT — Serie pomiarowe. Wydruk korzysta z tego samego widoku, bez osobnej strony.
+        System Monitoringu IoT. Wydruk pokazuje wykres i tabelę z tej strony, bez menu i filtrów.
       </Typography>
     </Box>
   );

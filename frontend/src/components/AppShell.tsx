@@ -27,7 +27,6 @@ const NAV = [
   { to: "/", label: "Przegląd", icon: <DashboardOutlinedIcon /> },
   { to: "/wykres", label: "Wykres", icon: <ShowChartOutlinedIcon /> },
   { to: "/tabela", label: "Tabela", icon: <TableChartOutlinedIcon /> },
-  { to: "/admin", label: "Administracja", icon: <AdminPanelSettingsOutlinedIcon /> },
 ];
 
 const STATUS_TEXT: Record<ConnectionStatus, string> = {
@@ -39,6 +38,10 @@ const STATUS_TEXT: Record<ConnectionStatus, string> = {
 export function AppShell() {
   const { token, logout, connectionStatus, loading, error } = useMonitoring();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const items = token
+    ? [...NAV, { to: "/admin", label: "Administracja", icon: <AdminPanelSettingsOutlinedIcon /> }]
+    : NAV;
 
   const drawer = (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
@@ -52,7 +55,7 @@ export function AppShell() {
       </Toolbar>
       <Divider />
       <List component="nav" aria-label="Sekcje aplikacji" sx={{ px: 1, py: 1 }}>
-        {NAV.map((item) => (
+        {items.map((item) => (
           <ListItemButton
             key={item.to}
             component={NavLink}
@@ -122,7 +125,17 @@ export function AppShell() {
                 Podgląd szeregów czasowych
               </Typography>
             </Box>
-            <Typography className={`status-pill ${connectionStatus}`} component="p" aria-live="polite" sx={{ m: 0 }}>
+            <Typography
+              className={`status-pill ${connectionStatus}`}
+              component="p"
+              aria-live="polite"
+              sx={{
+                m: 0,
+                color: connectionStatus === "open" ? "#14532d" : connectionStatus === "error" ? "#7f1d1d" : "#78350f",
+                bgcolor: connectionStatus === "open" ? "#dcfce7" : connectionStatus === "error" ? "#fee2e2" : "#fef3c7",
+                borderColor: "transparent",
+              }}
+            >
               <span className="status-dot" aria-hidden="true" />
               <span>{STATUS_TEXT[connectionStatus]}</span>
             </Typography>

@@ -6,7 +6,7 @@ export function formatTimestamp(iso: string): string {
   if (Number.isNaN(date.getTime())) {
     return iso;
   }
-  return format(date, "dd.MM.yyyy, HH:mm:ss", { locale: pl });
+  return format(date, "d MMM yyyy, HH:mm", { locale: pl });
 }
 
 export function toDatetimeLocalValue(date: Date): string {

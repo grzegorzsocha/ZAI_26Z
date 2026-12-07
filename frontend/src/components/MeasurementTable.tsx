@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import Button from "@mui/material/Button";
 import { formatNumber, formatTimestamp } from "../format";
-import { shapeSymbol } from "../shapes";
 import type { Measurement, Sensor, Series } from "../types/api";
+import { ShapeIcon } from "./ShapeIcon";
 
 interface MeasurementTableProps {
   series: Series[];
@@ -61,10 +61,8 @@ export function MeasurementTable({
               {rows.map((measurement) => {
                 const item = seriesById.get(measurement.seriesId);
                 const sensor = measurement.sensorId == null ? null : sensorsById.get(measurement.sensorId);
-                const sensorLabel =
-                  measurement.sensorId == null
-                    ? "Wyrejestrowany"
-                    : sensor?.name || `Czujnik #${measurement.sensorId}`;
+                const rawName = sensor?.name?.replace(/^czujnik:\s*/i, "").trim();
+                const sensorLabel = measurement.sensorId == null ? "Wyrejestrowany" : rawName || `#${measurement.sensorId}`;
                 const selected = measurement.id === selectedMeasurementId;
                 return (
                   <tr
@@ -82,8 +80,10 @@ export function MeasurementTable({
                   >
                     <td>{formatTimestamp(measurement.timestamp)}</td>
                     <td>
-                      <span aria-hidden="true">{shapeSymbol(item?.icon)} </span>
-                      {item?.name || `Seria #${measurement.seriesId}`}
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
+                        <ShapeIcon icon={item?.icon} color={item?.color || "#0f172a"} />
+                        <span>{item?.name || `Seria #${measurement.seriesId}`}</span>
+                      </span>
                     </td>
                     <td>
                       {formatNumber(measurement.value)}
