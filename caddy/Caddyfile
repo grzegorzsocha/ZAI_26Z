@@ -1,0 +1,30 @@
+{$DOMAIN_NAME} {
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+
+    # Strumień SSE nie może być kompresowany ani buforowany.
+    handle /api/measurements/stream {
+        reverse_proxy backend:8000 {
+            flush_interval -1
+        }
+    }
+
+    # Cały ruch /api/* trafia wyłącznie do FastAPI (nigdy do SPA fallback)
+    handle /api/* {
+        encode gzip zstd
+        reverse_proxy backend:8000
+    }
+
+    # Statyczny build React SPA z nagłówkiem Content-Security-Policy (test A4)
+    handle {
+        encode gzip zstd
+        header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';"
+        root * /srv/frontend
+        try_files {path} /index.html
+        file_server
+    }
+}
