@@ -36,7 +36,8 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
   const [repeatPassword, setRepeatPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<null | "series" | "sensor" | "password">(null);
+  const busy = pending !== null;
 
   function payload(): SeriesInput | null {
     const name = seriesForm.name.trim();
@@ -67,7 +68,7 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
     if (!body) {
       return;
     }
-    setPending(true);
+    setPending("series");
     setSeriesMessage(null);
     try {
       if (editingId == null) {
@@ -87,7 +88,7 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
         setSeriesError(err instanceof ApiError ? err.detail || err.message : "Nie udało się zapisać serii.");
       }
     } finally {
-      setPending(false);
+      setPending(null);
     }
   }
 
@@ -137,7 +138,7 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
       setSensorError("Wybierz serię pomiarową.");
       return;
     }
-    setPending(true);
+    setPending("sensor");
     setSensorError(null);
     try {
       const created = await api<SensorCreated>("/api/sensors", {
@@ -152,7 +153,7 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
     } catch (err) {
       setSensorError(err instanceof ApiError ? err.detail || err.message : "Nie udało się zarejestrować czujnika.");
     } finally {
-      setPending(false);
+      setPending(null);
     }
   }
 
@@ -196,7 +197,7 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
       setPasswordError("Powtórzone hasło nie jest zgodne z nowym hasłem.");
       return;
     }
-    setPending(true);
+    setPending("password");
     try {
       await api("/api/auth/password", {
         method: "PUT",
@@ -214,7 +215,7 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
         setPasswordError(err instanceof ApiError ? err.detail || err.message : "Nie udało się zmienić hasła.");
       }
     } finally {
-      setPending(false);
+      setPending(null);
     }
   }
 
@@ -268,8 +269,8 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
             </p>
           ) : null}
           <div className="button-row">
-            <button type="submit" disabled={pending}>
-              {editingId == null ? "Utwórz serię" : "Zapisz zmiany"}
+            <button type="submit" disabled={busy} aria-busy={pending === "series"}>
+              {pending === "series" ? "Zapisywanie…" : editingId == null ? "Utwórz serię" : "Zapisz zmiany"}
             </button>
             {editingId != null ? (
               <button
@@ -347,8 +348,8 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
               {sensorError}
             </p>
           ) : null}
-          <button type="submit" disabled={pending || series.length === 0}>
-            Zarejestruj czujnik
+          <button type="submit" disabled={busy || series.length === 0} aria-busy={pending === "sensor"}>
+            {pending === "sensor" ? "Rejestrowanie…" : "Zarejestruj czujnik"}
           </button>
         </form>
         {sensors.length > 0 ? (
@@ -413,8 +414,8 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
               {passwordSuccess}
             </p>
           ) : null}
-          <button type="submit" disabled={pending}>
-            Zmień hasło
+          <button type="submit" disabled={busy} aria-busy={pending === "password"}>
+            {pending === "password" ? "Zapisywanie…" : "Zmień hasło"}
           </button>
         </form>
       </section>

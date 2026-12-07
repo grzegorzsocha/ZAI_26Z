@@ -35,6 +35,7 @@ export function App() {
   const [sensors, setSensors] = useState<Sensor[]>([]);
   const [loginOpen, setLoginOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const chartSectionRef = useRef<HTMLElement | null>(null);
   const visibleRef = useRef(visibleSeriesIds);
   const fromRef = useRef(dateFrom);
@@ -62,13 +63,18 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    setLoading(true);
     api<Series[]>("/api/series")
       .then((list) => {
+        setError(null);
         setSeries(list);
         setVisibleSeriesIds(new Set(list.map((item) => item.id)));
         setSeriesReady(true);
       })
-      .catch(() => setError("Nie udało się pobrać listy serii."));
+      .catch(() => {
+        setError("Nie udało się pobrać listy serii.");
+        setLoading(false);
+      });
   }, []);
 
   const visibleKey = useMemo(() => [...visibleSeriesIds].sort((a, b) => a - b).join(","), [visibleSeriesIds]);
@@ -80,8 +86,10 @@ export function App() {
     if (visibleSeriesIds.size === 0) {
       setMeasurements([]);
       setSelectedMeasurementId(null);
+      setLoading(false);
       return;
     }
+    setLoading(true);
     const params = new URLSearchParams();
     params.set("series", [...visibleSeriesIds].join(","));
     params.set("sort", "timestamp");
@@ -98,12 +106,15 @@ export function App() {
         if (cancelled) {
           return;
         }
+        setError(null);
         setMeasurements(list);
         setSelectedMeasurementId((current) => (current != null && list.some((item) => item.id === current) ? current : null));
+        setLoading(false);
       })
       .catch(() => {
         if (!cancelled) {
           setError("Nie udało się pobrać pomiarów.");
+          setLoading(false);
         }
       });
     return () => {
@@ -169,6 +180,11 @@ export function App() {
       <div className="container">
         <Header status={connectionStatus} token={token} onLogin={() => setLoginOpen(true)} onLogout={logout} />
         <main id="tresc">
+          {loading ? (
+            <p className="muted" role="status">
+              Ładowanie danych…
+            </p>
+          ) : null}
           {error ? (
             <p className="alert" role="alert">
               {error}
