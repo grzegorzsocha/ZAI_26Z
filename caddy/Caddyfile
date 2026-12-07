@@ -5,20 +5,20 @@
         Referrer-Policy "strict-origin-when-cross-origin"
     }
 
-    # Strumień SSE nie może być kompresowany ani buforowany.
+    # The SSE stream must not be compressed or buffered.
     handle /api/measurements/stream {
         reverse_proxy backend:8000 {
             flush_interval -1
         }
     }
 
-    # Cały ruch /api/* trafia wyłącznie do FastAPI (nigdy do SPA fallback)
+    # All /api/* traffic goes to FastAPI, never to the SPA fallback.
     handle /api/* {
         encode gzip zstd
         reverse_proxy backend:8000
     }
 
-    # Statyczny build React SPA z nagłówkiem Content-Security-Policy (test A4)
+    # Static React build, with the Content-Security-Policy header required by the security check.
     handle {
         encode gzip zstd
         header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';"

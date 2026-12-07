@@ -25,43 +25,43 @@ jobs:
           --health-retries 10
 
     steps:
-      - name: Pobranie repozytorium
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Konfiguracja Python 3.12
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Instalacja zależności Pythona (backend + generator)
+      - name: Install Python dependencies (backend and generator)
         run: |
           pip install -r backend/requirements.txt
           pip install -r generator/requirements.txt
 
-      - name: Konfiguracja Node.js 20 i budowanie Frontendu SPA
+      - name: Set up Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Weryfikacja kompilacji TypeScript i Vite
+      - name: Build the TypeScript frontend
         run: |
           cd frontend
           npm ci
           npm run build
 
-      - name: Uruchomienie własnych testów integracyjnych pytest
+      - name: Run pytest integration tests
         env:
           DATABASE_URL: postgresql+asyncpg://iot_user:iot_test_password@localhost:5432/iot_test
           ADMIN_USERNAME: admin
           ADMIN_PASSWORD: "TestAdminPassword123!"
         run: pytest backend/tests -v
 
-      - name: Serwer API, dane F11 i oficjalny skrypt zai-tests.mjs
+      - name: Run the API, sample data, and zai-tests.mjs
         env:
           DATABASE_URL: postgresql+asyncpg://iot_user:iot_test_password@localhost:5432/iot_test
           ADMIN_USERNAME: admin
           ADMIN_PASSWORD: "TestAdminPassword123!"
         run: |
-          # Ten sam krok co zai-tests.mjs: runner usuwa procesy kroku po jego zakończeniu.
+          # Same step as zai-tests.mjs: the runner kills processes when a step ends.
           nohup uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --workers 1 > uvicorn.log 2>&1 &
           ready=0
           for i in $(seq 1 20); do
@@ -72,7 +72,7 @@ jobs:
             sleep 1
           done
           if [ "$ready" -ne 1 ]; then
-            echo "Serwer API nie wystartował." >&2
+            echo "The API server did not start." >&2
             cat uvicorn.log >&2 || true
             exit 1
           fi
@@ -101,7 +101,7 @@ jobs:
               )
           EOF
           if [ ! -f scripts/zai-tests.mjs ]; then
-            echo "BŁĄD: Brak pliku scripts/zai-tests.mjs w repozytorium!" >&2
+            echo "ERROR: scripts/zai-tests.mjs is missing from the repository." >&2
             exit 1
           fi
           node scripts/zai-tests.mjs --app http://localhost:8000 --user admin --pass 'TestAdminPassword123!' --stage E1

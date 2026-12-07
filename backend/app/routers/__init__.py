@@ -1,1 +1,1 @@
-"""Routery HTTP API."""
+"""HTTP API routers."""

@@ -1,7 +1,7 @@
--- Rozszerzenie szeregów czasowych TimescaleDB (+3 pkt bonus)
+-- TimescaleDB time-series extension.
 CREATE EXTENSION IF NOT EXISTS timescaledb;
 
--- 1. Konta administratorów (T5.1: hasła hashowane Argon2id)
+-- 1. Administrator accounts. Passwords are stored as Argon2id hashes.
 CREATE TABLE IF NOT EXISTS admins (
     id SERIAL PRIMARY KEY,
     username VARCHAR(64) UNIQUE NOT NULL CHECK (char_length(trim(username)) >= 1),
@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS admins (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 2. Stanowe sesje administratorów (T5.3: natychmiastowe unieważnianie przy wylogowaniu)
+-- 2. Stateful administrator sessions. Logout deletes the row immediately.
 CREATE TABLE IF NOT EXISTS admin_sessions (
     id SERIAL PRIMARY KEY,
     admin_id INTEGER NOT NULL REFERENCES admins(id) ON DELETE CASCADE,
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_token_hash ON admin_sessions(token_hash);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires_at ON admin_sessions(expires_at);
 
--- 3. Serie pomiarowe (F2, F4: zakres min/max oraz konfiguracja wizualna)
+-- 3. Measurement series: min/max range and visual configuration.
 CREATE TABLE IF NOT EXISTS series (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL CHECK (char_length(trim(name)) >= 1),
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS series (
     CONSTRAINT chk_series_min_lt_max CHECK (min_value < max_value)
 );
 
--- 4. Zarejestrowane czujniki IoT (F12, T5.5: skrót SHA-256 klucza API)
+-- 4. Registered IoT sensors. The API key is stored only as a SHA-256 hash.
 CREATE TABLE IF NOT EXISTS sensors (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL CHECK (char_length(trim(name)) >= 1),
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS sensors (
 CREATE INDEX IF NOT EXISTS idx_sensors_api_key_hash ON sensors(api_key_hash);
 CREATE INDEX IF NOT EXISTS idx_sensors_series_id ON sensors(series_id);
 
--- 5. Wyniki pomiarów (F1, T4: partycjonowana hypertable TimescaleDB)
+-- 5. Measurements, partitioned as a TimescaleDB hypertable.
 CREATE TABLE IF NOT EXISTS measurements (
     id BIGSERIAL NOT NULL,
     series_id INTEGER NOT NULL REFERENCES series(id) ON DELETE CASCADE,

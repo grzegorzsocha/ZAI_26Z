@@ -13,6 +13,8 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+projekt.md
+design-doc.md
 coverage/
 htmlcov/
 .python-version

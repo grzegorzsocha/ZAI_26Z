@@ -1,1 +1,1 @@
-"""Backend API systemu monitoringu IoT."""
+"""IoT monitoring backend API."""

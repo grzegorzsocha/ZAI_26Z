@@ -114,8 +114,8 @@ async def stream_measurements() -> StreamingResponse:
 
     async def events():
         try:
-            # Pierwszy komentarz od razu opróżnia bufor proxy (Vite, Caddy) — inaczej
-            # przeglądarka czeka na nagłówki aż do pierwszego pomiaru albo 15 s.
+            # The first comment flushes the proxy buffer (Vite, Caddy). Otherwise the
+            # browser waits for headers until the first measurement or the 15s keepalive.
             yield ": keepalive\n\n"
             while True:
                 try:

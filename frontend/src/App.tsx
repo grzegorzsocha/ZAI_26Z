@@ -163,7 +163,7 @@ export function App() {
       try {
         await api("/api/auth/logout", { method: "POST", token: current });
       } catch {
-        /* lokalna sesja i tak zostaje wyczyszczona */
+        /* the local session is cleared either way */
       }
     }
     persistToken(null);

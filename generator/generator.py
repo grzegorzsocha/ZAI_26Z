@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Emulator czujnika IoT. Wysyła pomiary wyłącznie przez REST API."""
+"""IoT sensor emulator. It sends measurements only through the REST API."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def select_historical_points(
     now: datetime,
     count: int,
 ) -> list[tuple[datetime, float]]:
-    """Zostawia wyłącznie historyczne odczyty Open-Meteo i bierze ostatnie `count`."""
+    """Keep historical Open-Meteo readings only and return the last `count` points."""
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
     points: list[tuple[datetime, float]] = []

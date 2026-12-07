@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tworzy trzy serie przykładowe (F11) i zasila je generatorem przez API."""
+"""Create the three sample series and fill them through the generator API."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ KEYS_PATH = ROOT / ".seed-keys.json"
 
 
 def load_env_file(path: Path) -> None:
-    """Uzupełnia brakujące zmienne z pliku .env, nie nadpisując już ustawionych."""
+    """Fill missing variables from .env without overriding ones already set."""
     if not path.is_file():
         return
     for raw in path.read_text(encoding="utf-8").splitlines():

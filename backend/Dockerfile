@@ -13,5 +13,5 @@ COPY migrations ./migrations
 
 EXPOSE 8000
 
-# --workers 1 jest wymagane dla spójności kolejki SSE w pamięci procesu
+# One worker keeps the in-memory SSE queue consistent.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips=*"]

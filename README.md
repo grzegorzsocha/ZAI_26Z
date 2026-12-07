@@ -123,4 +123,6 @@ Schemat bazy i diagram: `backend/migrations/001_init.sql`, `docs/erd.md`.
 
 ## Deklaracja użycia narzędzi AI
 
-Implementacja tego repozytorium powstała z pomocą modelu Grok 4.7 w środowisku Cursor. Architektura, kontrakt endpointów i kryteria testów pochodzą z materiałów przedmiotu (`design-doc.md`, `projekt.md`, `zai-api-26z.yaml`). Kod, testy i konfigurację wdrożenia należy traktować jako pracę wykonaną z asystą AI i zweryfikowaną lokalnie testami automatycznymi.
+Repozytorium: https://github.com/grzegorzsocha/ZAI_26Z
+
+Implementacja tego repozytorium powstała z pomocą modelu Grok 4.7 w środowisku Cursor. Architektura, kontrakt endpointów i kryteria testów pochodzą z materiałów przedmiotu oraz z `zai-api-26z.yaml`. Kod, testy i konfigurację wdrożenia należy traktować jako pracę wykonaną z asystą AI i zweryfikowaną lokalnie testami automatycznymi.

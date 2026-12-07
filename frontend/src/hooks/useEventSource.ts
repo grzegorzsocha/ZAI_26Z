@@ -20,7 +20,7 @@ export function useEventSource(onMeasurement: (measurement: Measurement) => void
       try {
         handlerRef.current(JSON.parse(message.data) as Measurement);
       } catch {
-        /* niepoprawna ramka nie przerywa strumienia */
+        /* a malformed frame does not close the stream */
       }
     };
     source.addEventListener("measurement", onEvent);
