@@ -105,3 +105,22 @@ jobs:
             exit 1
           fi
           node scripts/zai-tests.mjs --app http://localhost:8000 --user admin --pass 'TestAdminPassword123!' --stage E1
+
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Redeploy the Azure VM
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: zai.belgiumcentral.cloudapp.azure.com
+          username: azureuser
+          key: ${{ secrets.AZURE_SSH_KEY }}
+          command_timeout: 20m
+          script: |
+            set -euo pipefail
+            cd ~/ZAI_26Z
+            git pull --ff-only
+            sudo docker compose up -d --build
+            sudo docker compose ps
