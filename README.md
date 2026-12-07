@@ -101,7 +101,11 @@ pytest backend/tests -v
 node scripts/zai-tests.mjs --app http://localhost:8000 --user admin --pass 'ZmienToHasloAdmina123' --stage E1
 ```
 
-Oficjalna instrukcja skryptu prowadzącego jest w `docs/zai-tests-readme.md`. Etap E2 (w tym HTTPS i Lighthouse) uruchamia się z `--stage E2 --lighthouse` przeciwko publicznemu adresowi `https://...`.
+Oficjalna instrukcja skryptu prowadzącego jest w `docs/zai-tests-readme.md`. Etap E2 (w tym HTTPS i Lighthouse) uruchamia się z `--stage E2 --lighthouse` przeciwko publicznemu adresowi poniżej.
+
+## Adres publiczny
+
+Aplikacja jest wdrożona pod adresem https://zai.belgiumcentral.cloudapp.azure.com (maszyna Azure w regionie Belgium Central, certyfikat Let's Encrypt). API jest pod tym samym adresem, na przykład https://zai.belgiumcentral.cloudapp.azure.com/api/health. Hasło administratora jest w pliku `.env` na serwerze i nie wchodzi do repozytorium.
 
 ## Wdrożenie HTTPS
 
@@ -109,7 +113,7 @@ Oficjalna instrukcja skryptu prowadzącego jest w `docs/zai-tests-readme.md`. Et
 2. Zapora przepuszcza porty 22, 80 i 443.
 3. Na serwerze: `cp .env.example .env`, uzupełnij silne hasła i domenę, potem `docker compose up -d --build`.
 4. Caddy pobiera certyfikat Let's Encrypt i przekierowuje HTTP na HTTPS.
-5. `python scripts/seed_f11.py` z `API_URL=https://twoja-domena`.
+5. `python scripts/seed_f11.py` z `API_URL=https://zai.belgiumcentral.cloudapp.azure.com`.
 6. Konto administratora z formularza zgłoszenia zostaw niezmienione do końca oceny.
 
 Schemat bazy i diagram: `backend/migrations/001_init.sql`, `docs/erd.md`.
