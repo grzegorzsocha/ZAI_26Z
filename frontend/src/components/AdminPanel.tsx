@@ -1,4 +1,15 @@
 import { useState, type FormEvent } from "react";
+import Alert from "@mui/material/Alert";
+import Button from "@mui/material/Button";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import MenuItem from "@mui/material/MenuItem";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { api, ApiError } from "../api/client";
 import { formatTimestamp } from "../format";
 import { POINT_STYLES, shapeLabel } from "../shapes";
@@ -220,71 +231,57 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
   }
 
   return (
-    <section className="card no-print" aria-labelledby="admin-heading">
-      <h2 id="admin-heading">Panel administratora</h2>
+    <Stack spacing={2} className="no-print" component="section" aria-labelledby="admin-heading">
+      <Typography id="admin-heading" component="h1" variant="h1">
+        Panel administratora
+      </Typography>
 
-      <section aria-labelledby="series-admin-heading">
-        <h3 id="series-admin-heading">{editingId == null ? "Nowa seria" : `Edycja serii #${editingId}`}</h3>
+      <Paper component="section" variant="outlined" sx={{ p: 2 }} aria-labelledby="series-admin-heading">
+        <Typography id="series-admin-heading" component="h2" variant="h2" sx={{ mb: 2 }}>
+          {editingId == null ? "Nowa seria" : `Edycja serii #${editingId}`}
+        </Typography>
         <form onSubmit={saveSeries}>
           <div className="form-grid">
-            <div className="field">
-              <label htmlFor="series-name">Nazwa serii</label>
-              <input id="series-name" value={seriesForm.name} onChange={(event) => setSeriesForm({ ...seriesForm, name: event.target.value })} required />
-            </div>
-            <div className="field">
-              <label htmlFor="series-min">Wartość minimalna</label>
-              <input id="series-min" type="number" step="any" value={seriesForm.minValue} onChange={(event) => setSeriesForm({ ...seriesForm, minValue: event.target.value })} required />
-            </div>
-            <div className="field">
-              <label htmlFor="series-max">Wartość maksymalna</label>
-              <input id="series-max" type="number" step="any" value={seriesForm.maxValue} onChange={(event) => setSeriesForm({ ...seriesForm, maxValue: event.target.value })} required />
-            </div>
-            <div className="field">
-              <label htmlFor="series-color">Kolor</label>
-              <input id="series-color" type="color" value={seriesForm.color} onChange={(event) => setSeriesForm({ ...seriesForm, color: event.target.value })} />
-            </div>
-            <div className="field">
-              <label htmlFor="series-icon">Kształt punktu</label>
-              <select id="series-icon" value={seriesForm.icon} onChange={(event) => setSeriesForm({ ...seriesForm, icon: event.target.value })}>
-                {POINT_STYLES.map((style) => (
-                  <option key={style} value={style}>
-                    {shapeLabel(style)} ({style})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="series-unit">Jednostka</label>
-              <input id="series-unit" maxLength={20} value={seriesForm.unit} onChange={(event) => setSeriesForm({ ...seriesForm, unit: event.target.value })} />
-            </div>
+            <TextField id="series-name" label="Nazwa serii" value={seriesForm.name} onChange={(event) => setSeriesForm({ ...seriesForm, name: event.target.value })} required fullWidth />
+            <TextField id="series-min" label="Wartość minimalna" type="number" value={seriesForm.minValue} onChange={(event) => setSeriesForm({ ...seriesForm, minValue: event.target.value })} required fullWidth slotProps={{ htmlInput: { step: "any" } }} />
+            <TextField id="series-max" label="Wartość maksymalna" type="number" value={seriesForm.maxValue} onChange={(event) => setSeriesForm({ ...seriesForm, maxValue: event.target.value })} required fullWidth slotProps={{ htmlInput: { step: "any" } }} />
+            <TextField id="series-color" label="Kolor" type="color" value={seriesForm.color} onChange={(event) => setSeriesForm({ ...seriesForm, color: event.target.value })} fullWidth slotProps={{ inputLabel: { shrink: true } }} />
+            <TextField id="series-icon" select label="Kształt punktu" value={seriesForm.icon} onChange={(event) => setSeriesForm({ ...seriesForm, icon: event.target.value })} fullWidth>
+              {POINT_STYLES.map((style) => (
+                <MenuItem key={style} value={style}>
+                  {shapeLabel(style)} ({style})
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField id="series-unit" label="Jednostka" slotProps={{ htmlInput: { maxLength: 20 } }} value={seriesForm.unit} onChange={(event) => setSeriesForm({ ...seriesForm, unit: event.target.value })} fullWidth />
           </div>
           {seriesError ? (
-            <p className="alert" role="alert">
+            <Alert severity="error" sx={{ mt: 2 }}>
               {seriesError}
-            </p>
+            </Alert>
           ) : null}
           {seriesMessage ? (
-            <p className="success" role="status">
+            <Alert severity="success" role="status" sx={{ mt: 2 }}>
               {seriesMessage}
-            </p>
+            </Alert>
           ) : null}
-          <div className="button-row">
-            <button type="submit" disabled={busy} aria-busy={pending === "series"}>
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mt: 2 }}>
+            <Button type="submit" variant="contained" disabled={busy} aria-busy={pending === "series"}>
               {pending === "series" ? "Zapisywanie…" : editingId == null ? "Utwórz serię" : "Zapisz zmiany"}
-            </button>
+            </Button>
             {editingId != null ? (
-              <button
+              <Button
                 type="button"
-                className="secondary"
+                variant="outlined"
                 onClick={() => {
                   setEditingId(null);
                   setSeriesForm(EMPTY_SERIES);
                 }}
               >
                 Anuluj edycję
-              </button>
+              </Button>
             ) : null}
-          </div>
+          </Stack>
         </form>
         {series.length > 0 ? (
           <div className="table-wrapper">
@@ -306,14 +303,14 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
                       {item.unit ? ` ${item.unit}` : ""}
                     </td>
                     <td>
-                      <div className="button-row">
-                        <button type="button" className="secondary" onClick={() => editSeries(item)}>
+                      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                        <Button type="button" variant="outlined" onClick={() => editSeries(item)}>
                           Edytuj
-                        </button>
-                        <button type="button" className="danger" onClick={() => removeSeries(item)}>
+                        </Button>
+                        <Button type="button" color="error" variant="contained" onClick={() => removeSeries(item)}>
                           Usuń
-                        </button>
-                      </div>
+                        </Button>
+                      </Stack>
                     </td>
                   </tr>
                 ))}
@@ -321,36 +318,32 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
             </table>
           </div>
         ) : null}
-      </section>
+      </Paper>
 
-      <section aria-labelledby="sensor-admin-heading">
-        <h3 id="sensor-admin-heading">Czujniki</h3>
+      <Paper component="section" variant="outlined" sx={{ p: 2 }} aria-labelledby="sensor-admin-heading">
+        <Typography id="sensor-admin-heading" component="h2" variant="h2" sx={{ mb: 2 }}>
+          Czujniki
+        </Typography>
         <form onSubmit={registerSensor}>
           <div className="form-grid">
-            <div className="field">
-              <label htmlFor="sensor-name">Nazwa czujnika</label>
-              <input id="sensor-name" value={sensorName} onChange={(event) => setSensorName(event.target.value)} required />
-            </div>
-            <div className="field">
-              <label htmlFor="sensor-series">Seria pomiarowa</label>
-              <select id="sensor-series" value={sensorSeriesId} onChange={(event) => setSensorSeriesId(event.target.value)} required>
-                <option value="">Wybierz serię</option>
-                {series.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <TextField id="sensor-name" label="Nazwa czujnika" value={sensorName} onChange={(event) => setSensorName(event.target.value)} required fullWidth />
+            <TextField id="sensor-series" select label="Seria pomiarowa" value={sensorSeriesId} onChange={(event) => setSensorSeriesId(event.target.value)} required fullWidth>
+              <MenuItem value="">Wybierz serię</MenuItem>
+              {series.map((item) => (
+                <MenuItem key={item.id} value={String(item.id)}>
+                  {item.name}
+                </MenuItem>
+              ))}
+            </TextField>
           </div>
           {sensorError ? (
-            <p className="alert" role="alert">
+            <Alert severity="error" sx={{ mt: 2 }}>
               {sensorError}
-            </p>
+            </Alert>
           ) : null}
-          <button type="submit" disabled={busy || series.length === 0} aria-busy={pending === "sensor"}>
+          <Button type="submit" variant="contained" sx={{ mt: 2 }} disabled={busy || series.length === 0} aria-busy={pending === "sensor"}>
             {pending === "sensor" ? "Rejestrowanie…" : "Zarejestruj czujnik"}
-          </button>
+          </Button>
         </form>
         {sensors.length > 0 ? (
           <div className="table-wrapper">
@@ -375,9 +368,9 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
                     <td>{sensor.createdAt ? formatTimestamp(sensor.createdAt) : "—"}</td>
                     <td>{sensor.lastMeasurementAt ? formatTimestamp(sensor.lastMeasurementAt) : "Brak"}</td>
                     <td>
-                      <button type="button" className="danger" onClick={() => removeSensor(sensor)}>
+                      <Button type="button" color="error" variant="outlined" onClick={() => removeSensor(sensor)}>
                         Wyrejestruj
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -385,62 +378,52 @@ export function AdminPanel({ token, series, sensors, onSeriesChanged, onSensorsC
             </table>
           </div>
         ) : (
-          <p>Brak zarejestrowanych czujników.</p>
+          <Typography sx={{ mt: 2 }}>Brak zarejestrowanych czujników.</Typography>
         )}
-      </section>
+      </Paper>
 
-      <section aria-labelledby="password-heading">
-        <h3 id="password-heading">Zmiana hasła</h3>
+      <Paper component="section" variant="outlined" sx={{ p: 2 }} aria-labelledby="password-heading">
+        <Typography id="password-heading" component="h2" variant="h2" sx={{ mb: 2 }}>
+          Zmiana hasła
+        </Typography>
         <form onSubmit={changePassword}>
-          <div className="field">
-            <label htmlFor="current-password">Obecne hasło</label>
-            <input id="current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
-          </div>
-          <div className="field">
-            <label htmlFor="new-password">Nowe hasło</label>
-            <input id="new-password" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
-          </div>
-          <div className="field">
-            <label htmlFor="repeat-password">Powtórz nowe hasło</label>
-            <input id="repeat-password" type="password" autoComplete="new-password" minLength={8} value={repeatPassword} onChange={(event) => setRepeatPassword(event.target.value)} required />
-          </div>
-          {passwordError ? (
-            <p className="alert" role="alert">
-              {passwordError}
-            </p>
-          ) : null}
-          {passwordSuccess ? (
-            <p className="success" role="status">
-              {passwordSuccess}
-            </p>
-          ) : null}
-          <button type="submit" disabled={busy} aria-busy={pending === "password"}>
-            {pending === "password" ? "Zapisywanie…" : "Zmień hasło"}
-          </button>
+          <Stack spacing={2} sx={{ maxWidth: 480 }}>
+            <TextField id="current-password" label="Obecne hasło" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required fullWidth />
+            <TextField id="new-password" label="Nowe hasło" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required fullWidth slotProps={{ htmlInput: { minLength: 8 } }} />
+            <TextField id="repeat-password" label="Powtórz nowe hasło" type="password" autoComplete="new-password" value={repeatPassword} onChange={(event) => setRepeatPassword(event.target.value)} required fullWidth slotProps={{ htmlInput: { minLength: 8 } }} />
+            {passwordError ? <Alert severity="error">{passwordError}</Alert> : null}
+            {passwordSuccess ? (
+              <Alert severity="success" role="status">
+                {passwordSuccess}
+              </Alert>
+            ) : null}
+            <Button type="submit" variant="contained" disabled={busy} aria-busy={pending === "password"} sx={{ alignSelf: "flex-start" }}>
+              {pending === "password" ? "Zapisywanie…" : "Zmień hasło"}
+            </Button>
+          </Stack>
         </form>
-      </section>
+      </Paper>
 
-      {apiKey ? (
-        <div className="modal-backdrop">
-          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="apikey-title">
-            <h3 id="apikey-title">Jednorazowy klucz API</h3>
-            <p>Zapisz ten klucz teraz. Nie będzie już nigdy ponownie wyświetlony.</p>
-            <div className="field">
-              <label htmlFor="api-key-value">Klucz API</label>
-              <input id="api-key-value" readOnly value={apiKey} />
-            </div>
-            <div className="button-row">
-              <button type="button" onClick={copyKey}>
-                Kopiuj klucz
-              </button>
-              <button type="button" className="secondary" onClick={() => setApiKey(null)}>
-                Zamknij
-              </button>
-            </div>
-            {copied ? <p role="status">Skopiowano!</p> : null}
-          </div>
-        </div>
-      ) : null}
-    </section>
+      <Dialog open={apiKey != null} onClose={() => setApiKey(null)} aria-labelledby="apikey-title" fullWidth maxWidth="sm">
+        <DialogTitle id="apikey-title">Jednorazowy klucz API</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ mb: 2 }}>Zapisz ten klucz teraz. Nie będzie już nigdy ponownie wyświetlony.</Typography>
+          <TextField id="api-key-value" label="Klucz API" value={apiKey ?? ""} slotProps={{ htmlInput: { readOnly: true } }} fullWidth />
+          {copied ? (
+            <Typography role="status" sx={{ mt: 1 }}>
+              Skopiowano!
+            </Typography>
+          ) : null}
+        </DialogContent>
+        <DialogActions>
+          <Button type="button" variant="contained" onClick={copyKey}>
+            Kopiuj klucz
+          </Button>
+          <Button type="button" variant="outlined" onClick={() => setApiKey(null)}>
+            Zamknij
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Stack>
   );
 }

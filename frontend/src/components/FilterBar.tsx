@@ -1,3 +1,11 @@
+import type { ReactNode } from "react";
+import Paper from "@mui/material/Paper";
+import Button from "@mui/material/Button";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import type { Series } from "../types/api";
 import { shapeLabel, shapeSymbol } from "../shapes";
 
@@ -29,78 +37,100 @@ export function FilterBar({
   onReset,
 }: FilterBarProps) {
   return (
-    <section className="card no-print" aria-labelledby="filters-heading">
-      <h2 id="filters-heading">Filtry</h2>
-      <div className="filters-grid">
+    <Paper component="section" className="no-print" aria-labelledby="filters-heading" sx={{ p: 2, mb: 2 }} variant="outlined">
+      <Typography id="filters-heading" component="h2" variant="h2" sx={{ mb: 2 }}>
+        Filtry
+      </Typography>
+      <BoxGrid>
         <div>
-          <h3>Serie</h3>
+          <Typography component="h3" variant="subtitle1" sx={{ mb: 1 }}>
+            Serie
+          </Typography>
           {series.length === 0 ? (
-            <p>Brak serii pomiarowych.</p>
+            <Typography>Brak serii pomiarowych.</Typography>
           ) : (
-            <ul className="series-list">
+            <Stack component="ul" sx={{ listStyle: "none", m: 0, p: 0, gap: 0.5 }}>
               {series.map((item) => (
                 <li key={item.id}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={visibleSeriesIds.has(item.id)}
-                      onChange={() => onToggleSeries(item.id)}
-                    />
-                    <span className="swatch" style={{ background: item.color }} aria-hidden="true" />
-                    <span>
-                      <span aria-hidden="true">{shapeSymbol(item.icon)} </span>
-                      {item.name}
-                      {item.unit ? ` (${item.unit})` : ""}
-                      <span className="muted"> — znacznik: {shapeLabel(item.icon)}</span>
-                    </span>
-                  </label>
+                  <FormControlLabel
+                    control={<Checkbox checked={visibleSeriesIds.has(item.id)} onChange={() => onToggleSeries(item.id)} />}
+                    label={
+                      <span>
+                        <span className="swatch" style={{ background: item.color }} aria-hidden="true" />
+                        <span aria-hidden="true">{shapeSymbol(item.icon)} </span>
+                        {item.name}
+                        {item.unit ? ` (${item.unit})` : ""}
+                        <Typography component="span" color="text.secondary">
+                          {" "}
+                          — znacznik: {shapeLabel(item.icon)}
+                        </Typography>
+                      </span>
+                    }
+                  />
                 </li>
               ))}
-            </ul>
+            </Stack>
           )}
-          <div className="button-row">
-            <button type="button" className="secondary" onClick={onShowAll}>
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mt: 1 }}>
+            <Button type="button" variant="outlined" onClick={onShowAll}>
               Wszystkie
-            </button>
-            <button type="button" className="secondary" onClick={onClearSeries}>
+            </Button>
+            <Button type="button" variant="outlined" onClick={onClearSeries}>
               Wyczyść
-            </button>
-          </div>
+            </Button>
+          </Stack>
         </div>
         <div>
-          <h3>Zakres czasu</h3>
-          <div className="field">
-            <label htmlFor="filter-from">Od</label>
-            <input
+          <Typography component="h3" variant="subtitle1" sx={{ mb: 1 }}>
+            Zakres czasu
+          </Typography>
+          <Stack spacing={1.5}>
+            <TextField
               id="filter-from"
+              label="Od"
               type="datetime-local"
               value={dateFrom}
               onChange={(event) => onDateFrom(event.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+              fullWidth
             />
-          </div>
-          <div className="field">
-            <label htmlFor="filter-to">Do</label>
-            <input id="filter-to" type="datetime-local" value={dateTo} onChange={(event) => onDateTo(event.target.value)} />
-          </div>
-          <div className="button-row">
-            <button type="button" className="secondary" onClick={() => onQuickRange(1)}>
+            <TextField
+              id="filter-to"
+              label="Do"
+              type="datetime-local"
+              value={dateTo}
+              onChange={(event) => onDateTo(event.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+              fullWidth
+            />
+          </Stack>
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mt: 1.5 }}>
+            <Button type="button" variant="outlined" onClick={() => onQuickRange(1)}>
               Ostatnia 1h
-            </button>
-            <button type="button" className="secondary" onClick={() => onQuickRange(24)}>
+            </Button>
+            <Button type="button" variant="outlined" onClick={() => onQuickRange(24)}>
               Ostatnie 24h
-            </button>
-            <button type="button" className="secondary" onClick={() => onQuickRange(24 * 7)}>
+            </Button>
+            <Button type="button" variant="outlined" onClick={() => onQuickRange(24 * 7)}>
               Ostatnie 7 dni
-            </button>
-            <button type="button" className="secondary" onClick={() => onQuickRange(null)}>
+            </Button>
+            <Button type="button" variant="outlined" onClick={() => onQuickRange(null)}>
               Cały zakres
-            </button>
-            <button type="button" onClick={onReset}>
+            </Button>
+            <Button type="button" variant="contained" onClick={onReset}>
               Resetuj filtry
-            </button>
-          </div>
+            </Button>
+          </Stack>
         </div>
-      </div>
-    </section>
+      </BoxGrid>
+    </Paper>
+  );
+}
+
+function BoxGrid({ children }: { children: ReactNode }) {
+  return (
+    <div className="filters-grid">
+      {children}
+    </div>
   );
 }

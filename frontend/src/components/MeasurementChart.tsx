@@ -26,6 +26,7 @@ interface MeasurementChartProps {
   measurements: Measurement[];
   selectedMeasurementId: number | null;
   chartSectionRef: Ref<HTMLElement | null>;
+  shown?: boolean;
 }
 
 interface Point {
@@ -40,6 +41,7 @@ export function MeasurementChart({
   measurements,
   selectedMeasurementId,
   chartSectionRef,
+  shown = true,
 }: MeasurementChartProps) {
   const chartRef = useRef<ChartJS<"line", Point[], unknown> | null>(null);
 
@@ -133,6 +135,14 @@ export function MeasurementChart({
     window.addEventListener("beforeprint", onBeforePrint);
     return () => window.removeEventListener("beforeprint", onBeforePrint);
   }, []);
+
+  useEffect(() => {
+    if (!shown) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => chartRef.current?.resize());
+    return () => window.cancelAnimationFrame(frame);
+  }, [shown]);
 
   return (
     <section className="card" aria-labelledby="chart-heading" ref={chartSectionRef as Ref<HTMLElement>}>

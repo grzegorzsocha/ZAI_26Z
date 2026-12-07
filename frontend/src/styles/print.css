@@ -1,3 +1,21 @@
+.view-chart .table-section {
+  display: none;
+}
+
+.view-table .chart-section {
+  display: none;
+}
+
+.view-chart .chart-container {
+  height: 520px;
+}
+
+@media (max-width: 480px) {
+  .view-chart .chart-container {
+    height: 320px;
+  }
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -16,12 +34,23 @@
   form,
   dialog,
   .skip-link,
-  .modal-backdrop {
+  .modal-backdrop,
+  .MuiAppBar-root,
+  .MuiDrawer-root,
+  .MuiTabs-root,
+  .MuiModal-root {
     display: none !important;
   }
 
-  .container {
+  .view-chart .table-section,
+  .view-table .chart-section {
+    display: block !important;
+  }
+
+  main {
     max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
     padding: 0 !important;
   }
 
@@ -32,7 +61,9 @@
     margin-bottom: 1rem;
   }
 
-  .chart-container {
+  .chart-container,
+  .view-chart .chart-container {
+    display: block !important;
     height: 300px !important;
     width: 100% !important;
   }

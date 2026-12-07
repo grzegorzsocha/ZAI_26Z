@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import Button from "@mui/material/Button";
 import { formatNumber, formatTimestamp } from "../format";
 import { shapeSymbol } from "../shapes";
 import type { Measurement, Sensor, Series } from "../types/api";
@@ -39,9 +40,9 @@ export function MeasurementTable({
         </p>
       </div>
       <div className="button-row no-print">
-        <button type="button" className="secondary" onClick={() => setNewestFirst((value) => !value)}>
+        <Button type="button" variant="outlined" onClick={() => setNewestFirst((value) => !value)}>
           {newestFirst ? "Najnowsze na górze" : "Najstarsze na górze"}
-        </button>
+        </Button>
       </div>
       {rows.length === 0 ? (
         <p>Brak pomiarów dla wybranych filtrów.</p>

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { api, setUnauthorizedHandler } from "./api/client";
 import { AdminPanel } from "./components/AdminPanel";
-import { FilterBar } from "./components/FilterBar";
-import { Header } from "./components/Header";
-import { LoginModal } from "./components/LoginModal";
-import { MeasurementChart } from "./components/MeasurementChart";
-import { MeasurementTable } from "./components/MeasurementTable";
+import { AppShell } from "./components/AppShell";
 import { toDatetimeLocalValue } from "./format";
 import { useEventSource } from "./hooks/useEventSource";
+import { MonitoringContext, useMonitoring, type MonitoringContextValue } from "./monitoring";
+import { LoginPage } from "./pages/LoginPage";
+import { MeasurementsPage } from "./pages/MeasurementsPage";
 import type { Measurement, Sensor, Series } from "./types/api";
 
 const TOKEN_KEY = "adminToken";
@@ -23,7 +23,19 @@ function withinRange(timestamp: string, dateFrom: string, dateTo: string): boole
   return true;
 }
 
+function AdminRoute() {
+  const { token, series, sensors, refreshSeries, refreshSensors } = useMonitoring();
+  if (!token) {
+    return <Navigate to="/login" replace state={{ from: "/admin" }} />;
+  }
+  return (
+    <AdminPanel token={token} series={series} sensors={sensors} onSeriesChanged={refreshSeries} onSensorsChanged={refreshSensors} />
+  );
+}
+
 export function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [series, setSeries] = useState<Series[]>([]);
   const [visibleSeriesIds, setVisibleSeriesIds] = useState<Set<number>>(new Set());
   const [seriesReady, setSeriesReady] = useState(false);
@@ -33,7 +45,6 @@ export function App() {
   const [selectedMeasurementId, setSelectedMeasurementId] = useState<number | null>(null);
   const [token, setToken] = useState<string | null>(() => sessionStorage.getItem(TOKEN_KEY));
   const [sensors, setSensors] = useState<Sensor[]>([]);
-  const [loginOpen, setLoginOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const chartSectionRef = useRef<HTMLElement | null>(null);
@@ -142,25 +153,48 @@ export function App() {
     setMeasurements((current) => (current.some((item) => item.id === measurement.id) ? current : [...current, measurement]));
   });
 
-  async function logout() {
-    if (token) {
+  const logout = useCallback(async () => {
+    const current = sessionStorage.getItem(TOKEN_KEY);
+    if (current) {
       try {
-        await api("/api/auth/logout", { method: "POST", token });
+        await api("/api/auth/logout", { method: "POST", token: current });
       } catch {
         /* lokalna sesja i tak zostaje wyczyszczona */
       }
     }
     persistToken(null);
     setSensors([]);
-  }
+    navigate("/");
+  }, [navigate, persistToken]);
 
-  function selectMeasurement(id: number) {
-    setSelectedMeasurementId(id);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    chartSectionRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
-  }
+  const login = useCallback(
+    (value: string) => {
+      persistToken(value);
+    },
+    [persistToken],
+  );
 
-  function applyQuickRange(hours: number | null) {
+  const toggleSeries = useCallback((id: number) => {
+    setVisibleSeriesIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }, []);
+
+  const showAllSeries = useCallback(() => {
+    setVisibleSeriesIds(new Set(series.map((item) => item.id)));
+  }, [series]);
+
+  const clearSeries = useCallback(() => {
+    setVisibleSeriesIds(new Set());
+  }, []);
+
+  const applyQuickRange = useCallback((hours: number | null) => {
     if (hours == null) {
       setDateFrom("");
       setDateTo("");
@@ -170,122 +204,131 @@ export function App() {
     const start = new Date(end.getTime() - hours * 60 * 60 * 1000);
     setDateFrom(toDatetimeLocalValue(start));
     setDateTo(toDatetimeLocalValue(end));
-  }
+  }, []);
+
+  const resetFilters = useCallback(() => {
+    setVisibleSeriesIds(new Set(series.map((item) => item.id)));
+    setDateFrom("");
+    setDateTo("");
+  }, [series]);
+
+  const selectMeasurement = useCallback(
+    (id: number) => {
+      setSelectedMeasurementId(id);
+      if (location.pathname === "/tabela") {
+        navigate("/");
+      }
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.requestAnimationFrame(() => {
+        chartSectionRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+      });
+    },
+    [location.pathname, navigate],
+  );
+
+  const refreshSeries = useCallback(async () => {
+    const list = await api<Series[]>("/api/series");
+    setSeries((current) => {
+      const known = new Set(current.map((item) => item.id));
+      setVisibleSeriesIds((visible) => {
+        const next = new Set([...visible].filter((id) => list.some((item) => item.id === id)));
+        for (const item of list) {
+          if (!known.has(item.id)) {
+            next.add(item.id);
+          }
+        }
+        return next;
+      });
+      return list;
+    });
+  }, []);
+
+  const refreshSensors = useCallback(async () => {
+    if (!token) {
+      return;
+    }
+    const list = await api<Sensor[]>("/api/sensors", { token });
+    setSensors(list);
+    if (visibleSeriesIds.size === 0) {
+      return;
+    }
+    const params = new URLSearchParams();
+    params.set("series", [...visibleSeriesIds].join(","));
+    params.set("sort", "timestamp");
+    params.set("limit", "2000");
+    if (dateFrom) {
+      params.set("from", new Date(dateFrom).toISOString());
+    }
+    if (dateTo) {
+      params.set("to", new Date(dateTo).toISOString());
+    }
+    setMeasurements(await api<Measurement[]>(`/api/measurements?${params.toString()}`));
+  }, [dateFrom, dateTo, token, visibleSeriesIds]);
+
+  const value = useMemo<MonitoringContextValue>(
+    () => ({
+      series,
+      visibleSeriesIds,
+      dateFrom,
+      dateTo,
+      measurements,
+      selectedMeasurementId,
+      sensors,
+      token,
+      error,
+      loading,
+      connectionStatus,
+      chartSectionRef,
+      toggleSeries,
+      showAllSeries,
+      clearSeries,
+      setDateFrom,
+      setDateTo,
+      applyQuickRange,
+      resetFilters,
+      selectMeasurement,
+      login,
+      logout,
+      refreshSeries,
+      refreshSensors,
+    }),
+    [
+      series,
+      visibleSeriesIds,
+      dateFrom,
+      dateTo,
+      measurements,
+      selectedMeasurementId,
+      sensors,
+      token,
+      error,
+      loading,
+      connectionStatus,
+      toggleSeries,
+      showAllSeries,
+      clearSeries,
+      applyQuickRange,
+      resetFilters,
+      selectMeasurement,
+      login,
+      logout,
+      refreshSeries,
+      refreshSensors,
+    ],
+  );
 
   return (
-    <>
-      <a className="skip-link" href="#tresc">
-        Przejdź do treści
-      </a>
-      <div className="container">
-        <Header status={connectionStatus} token={token} onLogin={() => setLoginOpen(true)} onLogout={logout} />
-        <main id="tresc">
-          {loading ? (
-            <p className="muted" role="status">
-              Ładowanie danych…
-            </p>
-          ) : null}
-          {error ? (
-            <p className="alert" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <FilterBar
-            series={series}
-            visibleSeriesIds={visibleSeriesIds}
-            dateFrom={dateFrom}
-            dateTo={dateTo}
-            onToggleSeries={(id) => {
-              setVisibleSeriesIds((current) => {
-                const next = new Set(current);
-                if (next.has(id)) {
-                  next.delete(id);
-                } else {
-                  next.add(id);
-                }
-                return next;
-              });
-            }}
-            onShowAll={() => setVisibleSeriesIds(new Set(series.map((item) => item.id)))}
-            onClearSeries={() => setVisibleSeriesIds(new Set())}
-            onDateFrom={setDateFrom}
-            onDateTo={setDateTo}
-            onQuickRange={applyQuickRange}
-            onReset={() => {
-              setVisibleSeriesIds(new Set(series.map((item) => item.id)));
-              setDateFrom("");
-              setDateTo("");
-            }}
-          />
-          <MeasurementChart
-            series={series}
-            visibleSeriesIds={[...visibleSeriesIds]}
-            measurements={measurements}
-            selectedMeasurementId={selectedMeasurementId}
-            chartSectionRef={chartSectionRef}
-          />
-          <MeasurementTable
-            series={series}
-            measurements={measurements}
-            sensors={sensors}
-            selectedMeasurementId={selectedMeasurementId}
-            onSelect={selectMeasurement}
-          />
-          {token ? (
-            <AdminPanel
-              token={token}
-              series={series}
-              sensors={sensors}
-              onSeriesChanged={async () => {
-                const list = await api<Series[]>("/api/series");
-                setSeries((current) => {
-                  const known = new Set(current.map((item) => item.id));
-                  setVisibleSeriesIds((visible) => {
-                    const next = new Set([...visible].filter((id) => list.some((item) => item.id === id)));
-                    for (const item of list) {
-                      if (!known.has(item.id)) {
-                        next.add(item.id);
-                      }
-                    }
-                    return next;
-                  });
-                  return list;
-                });
-              }}
-              onSensorsChanged={async () => {
-                const list = await api<Sensor[]>("/api/sensors", { token });
-                setSensors(list);
-                const params = new URLSearchParams();
-                if (visibleSeriesIds.size > 0) {
-                  params.set("series", [...visibleSeriesIds].join(","));
-                }
-                params.set("sort", "timestamp");
-                params.set("limit", "2000");
-                if (dateFrom) {
-                  params.set("from", new Date(dateFrom).toISOString());
-                }
-                if (dateTo) {
-                  params.set("to", new Date(dateTo).toISOString());
-                }
-                if (visibleSeriesIds.size > 0) {
-                  setMeasurements(await api<Measurement[]>(`/api/measurements?${params.toString()}`));
-                }
-              }}
-            />
-          ) : null}
-        </main>
-        <footer className="site-footer">
-          <p>System Monitoringu IoT — Serie pomiarowe. Wydruk korzysta z tego samego widoku, bez osobnej strony.</p>
-        </footer>
-      </div>
-      <LoginModal
-        open={loginOpen}
-        onClose={() => setLoginOpen(false)}
-        onSuccess={(value) => {
-          persistToken(value);
-          setLoginOpen(false);
-        }}
-      />
-    </>
+    <MonitoringContext.Provider value={value}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route element={<AppShell />}>
+          <Route path="/" element={<MeasurementsPage mode="all" />} />
+          <Route path="/wykres" element={<MeasurementsPage mode="chart" />} />
+          <Route path="/tabela" element={<MeasurementsPage mode="table" />} />
+          <Route path="/admin" element={<AdminRoute />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </MonitoringContext.Provider>
   );
 }
