@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from app.database import engine, run_migrations, seed_admin
 from app.errors import register_exception_handlers
 from app.middleware import ContentNegotiationAndSecurityMiddleware
-from app.routers import auth, system
+from app.routers import auth, measurements, sensors, series, system
 
 logger = logging.getLogger(__name__)
 
@@ -38,3 +38,6 @@ app.add_middleware(ContentNegotiationAndSecurityMiddleware)
 register_exception_handlers(app)
 app.include_router(system.router)
 app.include_router(auth.router)
+app.include_router(series.router)
+app.include_router(sensors.router)
+app.include_router(measurements.router)
